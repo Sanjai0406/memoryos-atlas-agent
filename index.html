@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Atlas Agent — MemoryOS integration</title>
+<link rel="stylesheet" href="/styles.css?v=1.0.0" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <div>
+      <h1>Atlas Agent</h1>
+      <p class="sub">MemoryOS integration demo — retrieve before you generate</p>
+    </div>
+  </div>
+  <div class="meta">
+    <span id="user-badge" class="badge mono">atlas_test_user_01</span>
+    <span id="health-badge" class="badge badge-muted">checking…</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab is-active" data-tab="chat" role="tab">Chat</button>
+  <button class="tab" data-tab="memory" role="tab">Memory inspector</button>
+  <button class="tab" data-tab="verify" role="tab">Verification</button>
+  <button class="tab" data-tab="about" role="tab">How it works</button>
+</nav>
+
+<main>
+  <!-- ---------------------------------------------------------------- -->
+  <section class="panel is-active" id="panel-chat">
+    <div class="chat-wrap">
+      <div class="chat-head">
+        <div>
+          <strong>Session</strong>
+          <span id="session-id" class="mono muted">session-…</span>
+        </div>
+        <div class="row">
+          <label class="switch" title="Simulated failures are labelled in every reply">
+            <input type="checkbox" id="sim-timeout" />
+            <span>Simulate timeout</span>
+          </label>
+          <label class="switch" title="Simulates a memory_visibility hold">
+            <input type="checkbox" id="sim-held" />
+            <span>Simulate hold</span>
+          </label>
+          <button id="new-session" class="btn btn-ghost">New session</button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages">
+        <div class="msg msg-sys">
+          <div class="bubble">
+            <p>This chat keeps <strong>no transcript on the server</strong>. Every reply is built from a
+            fresh MemoryOS retrieval for <code>atlas_test_user_01</code>. Press
+            <em>New session</em> to prove recall survives without history.</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="chat-form" class="composer">
+        <input id="chat-input" type="text" autocomplete="off"
+               placeholder="Give me a status update on Project Atlas." />
+        <button class="btn" type="submit">Send</button>
+      </form>
+      <div class="quick">
+        <button class="chip" data-fill="Give me a status update on Project Atlas.">Status update</button>
+        <button class="chip" data-fill="For project Atlas, use a short paragraph.">Correct to paragraph</button>
+        <button class="chip" data-fill="For project Atlas, send status updates as bullet points.">Save bullets</button>
+      </div>
+    </div>
+
+    <aside class="inspector">
+      <h3>Last turn</h3>
+      <div id="turn-gate" class="gate gate-empty">no request yet</div>
+      <dl id="turn-stats" class="stats"></dl>
+      <h4>Context passed to the responder</h4>
+      <pre id="turn-context" class="code">—</pre>
+    </aside>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="panel" id="panel-memory">
+    <div class="toolbar">
+      <input id="mem-query" class="grow" type="text"
+             value="How should you format a Project Atlas status update for me?" />
+      <button id="mem-run" class="btn">Retrieve</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Gate decision</h3>
+        <div id="mem-gate" class="gate gate-empty">—</div>
+        <h3>Records</h3>
+        <div id="mem-items" class="records"><p class="muted">Run a retrieval to inspect records.</p></div>
+      </div>
+      <div>
+        <h3>Raw retrieve response</h3>
+        <pre id="mem-raw" class="code tall">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="panel" id="panel-verify">
+    <div class="toolbar">
+      <button id="run-verify" class="btn">Run Tasks 1–5</button>
+      <button id="copy-verify" class="btn btn-ghost" disabled>Copy grid</button>
+      <button id="dl-verify" class="btn btn-ghost" disabled>Download log</button>
+      <span id="verify-status" class="muted"></span>
+    </div>
+    <p class="note">
+      These run against the live MemoryOS API through this site's serverless function. Each row records
+      what was actually returned. A row is marked <strong>Blocked</strong> when MemoryOS answered but the
+      expected state never appeared (for example the correction never became current), and
+      <strong>Fail</strong> when the call itself errored.
+    </p>
+    <table class="grid">
+      <thead>
+        <tr><th>#</th><th>Task</th><th>Status</th><th>Evidence</th></tr>
+      </thead>
+      <tbody id="verify-rows">
+        <tr><td>1</td><td>Connect &amp; API key</td><td class="st st-idle">not attempted</td><td>—</td></tr>
+        <tr><td>2</td><td>Save &amp; job result</td><td class="st st-idle">not attempted</td><td>—</td></tr>
+        <tr><td>3</td><td>Fresh-session recall</td><td class="st st-idle">not attempted</td><td>—</td></tr>
+        <tr><td>4</td><td>Preference correction</td><td class="st st-idle">not attempted</td><td>—</td></tr>
+        <tr><td>5</td><td>Fallback &amp; visibility</td><td class="st st-idle">not attempted</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <h3>Run log</h3>
+    <pre id="verify-log" class="code tall">Run the suite to produce sanitized logs.</pre>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <section class="panel" id="panel-about">
+    <div class="prose">
+      <h2>The loop this app implements</h2>
+      <ol>
+        <li>Resolve a stable <code>external_user_id</code> on the server (<code>atlas_test_user_01</code>).</li>
+        <li><code>POST /v1/memories/add</code> to submit a turn. A <code>queued</code> reply means admitted,
+            not stored — the job id is kept.</li>
+        <li><code>GET /v1/memories/jobs/{id}</code> to verify storage. <code>completed</code> can still mean
+            zero records and one buffered candidate.</li>
+        <li><code>POST /v1/memories/retrieve</code> for the same owner, every turn, before any generation.</li>
+        <li>Run the visibility gate in this order:
+            <code>memory_visibility</code> → <code>preference_scope_request</code> →
+            <code>preference_decisions</code> → <code>is_passthrough</code> → records → empty.</li>
+        <li>Only then build the answer. Review cards are shown separately, never injected as facts.</li>
+      </ol>
+      <h2>What is deliberately not here</h2>
+      <ul>
+        <li>No LLM. The responder is a deterministic template that reads the retrieved layout preference.
+            Swapping in a model means passing <code>system_prompt_addition</code> as a system message — the
+            gate stays exactly where it is.</li>
+        <li>No blocking job poll inside a chat turn. Polling lives in the verification flow and the CLI.</li>
+        <li>No client-side API key. The key is a Netlify environment variable, used only in
+            <code>netlify/functions/api.js</code>.</li>
+      </ul>
+      <h2>Simulated vs live</h2>
+      <p>Every simulated response carries <code>simulated: true</code> and the UI prints a SIMULATED tag.
+      Nothing else in this app fabricates a MemoryOS response.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Mock responder · <span id="sdk-version">memoryo-sdk 0.1.3</span></span>
+  <span class="muted">API base: <span id="api-base" class="mono">—</span> · build 1.0.0 (2026-12-03)</span>
+</footer>
+
+<script src="/app.js?v=1.0.0"></script>
+</body>
+</html>
