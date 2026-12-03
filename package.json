@@ -1,0 +1,13 @@
+{
+  "name": "memoryos-atlas-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Atlas Agent — a minimal chatbot that retrieves governed context from MemoryOS before it answers.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node dev-server.js",
+    "verify": "python cli/verify.py"
+  }
+}

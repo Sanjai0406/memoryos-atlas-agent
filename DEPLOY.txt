@@ -1,0 +1,81 @@
+WHAT TO DEPLOY ON NETLIFY
+=========================
+
+The deployable unit is the FOLDER `memoryos-atlas-agent/` (it is inside the zip).
+
+    memoryos-atlas-agent/
+      netlify.toml              <- Netlify reads this: publish + functions dirs
+      public/                   <- the website (index.html, app.js, styles.css)
+      netlify/functions/api.js  <- the backend that holds your API key
+      package.json, dev-server.js, cli/, docs/, ...
+
+Do NOT deploy these on their own:
+  x  public/  alone      -> site loads, but every /api/* call fails (no backend)
+  x  a single .html file -> same problem
+  x  the zip via Netlify Drop -> Drop does not deploy Functions at all
+
+Netlify cannot take this app as a drag-and-drop upload. Functions are only
+deployed through a Git-connected build or the Netlify CLI.
+
+
+ROUTE 1 - GITHUB + NETLIFY (no command line needed)
+---------------------------------------------------
+1. github.com/new  ->  name: memoryos-atlas-agent  ->  Public  ->  Create
+   (do not add a README)
+
+2. On the empty repo page click "uploading an existing file", then drag the
+   whole `memoryos-atlas-agent` folder in. Wait for all files to list, then
+   Commit changes.
+
+3. Netlify -> Add new site -> Import an existing project -> GitHub
+   -> memoryos-atlas-agent
+
+   Build command:      (leave empty)
+   Publish directory:  public
+   Functions directory: netlify/functions
+   (netlify.toml already declares these; confirm they match)
+
+4. Deploy. Then Site configuration -> Environment variables -> Add a variable
+      Key:    MEMORYOS_API_KEY
+      Value:  your mem_... key
+      Scopes: Functions
+   Deploy again (Deploys -> Trigger deploy -> Clear cache and deploy site) so
+   the function can read it.
+
+5. Open the site -> Verification tab -> Run Tasks 1-5 -> Copy grid.
+
+
+ROUTE 2 - NETLIFY CLI (fastest, no GitHub)
+------------------------------------------
+    unzip memoryos-atlas-agent.zip
+    cd memoryos-atlas-agent
+    npm i -g netlify-cli
+    netlify login
+    netlify init          # create & link a new site
+    netlify deploy --prod
+
+Run it from inside `memoryos-atlas-agent/` (the folder with netlify.toml).
+Add MEMORYOS_API_KEY in Site configuration -> Environment variables, then run
+`netlify deploy --prod` again.
+
+
+ROUTE 3 - GIT FROM THE TERMINAL (zip already has the commits)
+-------------------------------------------------------------
+    unzip memoryos-atlas-agent.zip
+    cd memoryos-atlas-agent
+    git remote add origin https://github.com/Sanjai0406/memoryos-atlas-agent.git
+    git branch -M main
+    git push -u origin main
+
+Then continue from step 3 of Route 1.
+
+
+CHECK BEFORE YOU SUBMIT
+-----------------------
+- The repo must contain no API key. .env is gitignored; only .env.example ships.
+  Verify:  git grep -n "mem_" -- ':!.env.example'     (must print nothing)
+- The site must show "API key loaded" in the top-right badge. If it says
+  "MEMORYOS_API_KEY missing", the env var is not set or not scoped to Functions.
+- Replace the "your run" cells in SUBMISSION.md with the grid your own run
+  produces. The screenshots in docs/ were taken against a local stub, not the
+  live API - swap them for your own captures.
